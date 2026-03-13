@@ -75,20 +75,18 @@ function rowToSnapshot(r: SnapshotRow): WeeklySnapshot {
 
 // ─── UTC 날짜 유틸 ────────────────────────────────────
 
-/** 현재 시각을 UTC ISO 8601로 반환 (시간대 일관성 보장) */
 export function utcNow(): string {
 	return new Date().toISOString();
 }
 
-/** 현재 UTC 날짜만 (YYYY-MM-DD) */
 export function utcToday(): string {
 	return new Date().toISOString().split("T")[0];
 }
 
 // ─── Aircraft CRUD ────────────────────────────────────
 
-export function upsertAircraft(aircraft: Aircraft): void {
-	const db = getDb();
+export async function upsertAircraft(aircraft: Aircraft): Promise<void> {
+	const db = await getDb();
 	db.prepare(`
 		INSERT INTO aircraft (n_number, icao24, aircraft_type, engine_type, year_mfr,
 			owner_name, owner_category, owner_city, owner_state,
@@ -129,39 +127,79 @@ export function upsertAircraft(aircraft: Aircraft): void {
 	});
 }
 
-export function upsertAircraftBatch(aircraftList: Aircraft[]): void {
-	const db = getDb();
+export async function upsertAircraftBatch(
+	aircraftList: Aircraft[],
+): Promise<void> {
+	const db = await getDb();
 	const tx = db.transaction(() => {
 		for (const a of aircraftList) {
-			upsertAircraft(a);
+			db.prepare(`
+				INSERT INTO aircraft (n_number, icao24, aircraft_type, engine_type, year_mfr,
+					owner_name, owner_category, owner_city, owner_state,
+					status, parked_days, last_seen_lat, last_seen_lon, last_seen_date, last_updated)
+				VALUES (@nNumber, @icao24, @aircraftType, @engineType, @yearMfr,
+					@ownerName, @ownerCategory, @ownerCity, @ownerState,
+					@status, @parkedDays, @lastSeenLat, @lastSeenLon, @lastSeenDate, @lastUpdated)
+				ON CONFLICT(n_number) DO UPDATE SET
+					icao24 = excluded.icao24, aircraft_type = excluded.aircraft_type,
+					engine_type = excluded.engine_type, owner_name = excluded.owner_name,
+					owner_category = excluded.owner_category, owner_city = excluded.owner_city,
+					owner_state = excluded.owner_state, status = excluded.status,
+					parked_days = excluded.parked_days, last_seen_lat = excluded.last_seen_lat,
+					last_seen_lon = excluded.last_seen_lon, last_seen_date = excluded.last_seen_date,
+					last_updated = excluded.last_updated
+			`).run({
+				nNumber: a.nNumber,
+				icao24: a.icao24 ?? null,
+				aircraftType: a.aircraftType,
+				engineType: a.engineType,
+				yearMfr: a.yearMfr,
+				ownerName: a.ownerName,
+				ownerCategory: a.ownerCategory,
+				ownerCity: a.ownerCity ?? null,
+				ownerState: a.ownerState ?? null,
+				status: a.status,
+				parkedDays: a.parkedDays,
+				lastSeenLat: a.lastSeenLat ?? null,
+				lastSeenLon: a.lastSeenLon ?? null,
+				lastSeenDate: a.lastSeenDate ?? null,
+				lastUpdated: a.lastUpdated,
+			});
 		}
 	});
 	tx();
+	db.save();
 }
 
-export function getAircraftByEngine(engineType: string): Aircraft[] {
-	const db = getDb();
+export async function getAircraftByEngine(
+	engineType: string,
+): Promise<Aircraft[]> {
+	const db = await getDb();
 	const rows = db
 		.prepare("SELECT * FROM aircraft WHERE engine_type LIKE ?")
 		.all(`%${engineType}%`) as AircraftRow[];
 	return rows.map(rowToAircraft);
 }
 
-export function getAircraftByStatus(status: string): Aircraft[] {
-	const db = getDb();
+export async function getAircraftByStatus(
+	status: string,
+): Promise<Aircraft[]> {
+	const db = await getDb();
 	const rows = db
 		.prepare("SELECT * FROM aircraft WHERE status = ?")
 		.all(status) as AircraftRow[];
 	return rows.map(rowToAircraft);
 }
 
-export function getAllAircraft(): Aircraft[] {
-	const db = getDb();
-	const rows = db.prepare("SELECT * FROM aircraft").all() as AircraftRow[];
+export async function getAllAircraft(): Promise<Aircraft[]> {
+	const db = await getDb();
+	const rows = db
+		.prepare("SELECT * FROM aircraft")
+		.all() as AircraftRow[];
 	return rows.map(rowToAircraft);
 }
 
-// ─── Aircraft 필터 쿼리 (API Route에서 SQL 직접 작성 금지) ──
+// ─── Aircraft 필터 쿼리 ──────────────────────────────
 
 export interface AircraftFilterParams {
 	engineType?: string;
@@ -173,11 +211,10 @@ export interface AircraftFilterParams {
 	limit?: number;
 }
 
-/** Presentation 계층(API Route)이 호출하는 유일한 필터 함수 */
-export function findAircraftWithLeads(
+export async function findAircraftWithLeads(
 	filters: AircraftFilterParams,
-): AircraftRow[] {
-	const db = getDb();
+): Promise<AircraftRow[]> {
+	const db = await getDb();
 	const conditions: string[] = [];
 	const params: unknown[] = [];
 
@@ -229,15 +266,14 @@ export function findAircraftWithLeads(
 	return db.prepare(query).all(...params, limit) as AircraftRow[];
 }
 
-/** 대시보드 통계 — 단일 쿼리로 집계 */
-export function getDashboardStats(): {
+export async function getDashboardStats(): Promise<{
 	totalAircraft: number;
 	totalCfm56: number;
 	parkedCount: number;
 	reducingCount: number;
 	hotLeadCount: number;
-} {
-	const db = getDb();
+}> {
+	const db = await getDb();
 
 	// SAFETY: SQL 집계 결과가 단일 행(number 반환)을 보장
 	const row = db
@@ -260,22 +296,26 @@ export function getDashboardStats(): {
 
 	// SAFETY: SQL COUNT 집계가 단일 정수값 반환
 	const hotRow = db
-		.prepare("SELECT COALESCE(COUNT(*), 0) as cnt FROM hot_lead WHERE is_hot_lead = 1")
+		.prepare(
+			"SELECT COALESCE(COUNT(*), 0) as cnt FROM hot_lead WHERE is_hot_lead = 1",
+		)
 		.get() as { cnt: number };
 
 	return {
-		totalAircraft: row.total,
-		totalCfm56: row.cfm56,
-		parkedCount: row.parked,
-		reducingCount: row.reducing,
-		hotLeadCount: hotRow.cnt,
+		totalAircraft: row?.total ?? 0,
+		totalCfm56: row?.cfm56 ?? 0,
+		parkedCount: row?.parked ?? 0,
+		reducingCount: row?.reducing ?? 0,
+		hotLeadCount: hotRow?.cnt ?? 0,
 	};
 }
 
 // ─── Weekly Snapshot CRUD ─────────────────────────────
 
-export function insertSnapshot(snapshot: WeeklySnapshot): void {
-	const db = getDb();
+export async function insertSnapshot(
+	snapshot: WeeklySnapshot,
+): Promise<void> {
+	const db = await getDb();
 	db.prepare(`
 		INSERT OR REPLACE INTO weekly_snapshot
 			(n_number, snapshot_date, last_seen, last_lat, last_lon, flight_count, on_ground)
@@ -291,18 +331,36 @@ export function insertSnapshot(snapshot: WeeklySnapshot): void {
 	});
 }
 
-export function insertSnapshotBatch(snapshots: WeeklySnapshot[]): void {
-	const db = getDb();
+export async function insertSnapshotBatch(
+	snapshots: WeeklySnapshot[],
+): Promise<void> {
+	const db = await getDb();
 	const tx = db.transaction(() => {
 		for (const s of snapshots) {
-			insertSnapshot(s);
+			db.prepare(`
+				INSERT OR REPLACE INTO weekly_snapshot
+					(n_number, snapshot_date, last_seen, last_lat, last_lon, flight_count, on_ground)
+				VALUES (@nNumber, @snapshotDate, @lastSeen, @lastLat, @lastLon, @flightCount, @onGround)
+			`).run({
+				nNumber: s.nNumber,
+				snapshotDate: s.snapshotDate,
+				lastSeen: s.lastSeen ?? null,
+				lastLat: s.lastLat ?? null,
+				lastLon: s.lastLon ?? null,
+				flightCount: s.flightCount,
+				onGround: s.onGround ? 1 : 0,
+			});
 		}
 	});
 	tx();
+	db.save();
 }
 
-export function getSnapshots(nNumber: string, limit = 12): WeeklySnapshot[] {
-	const db = getDb();
+export async function getSnapshots(
+	nNumber: string,
+	limit = 12,
+): Promise<WeeklySnapshot[]> {
+	const db = await getDb();
 	const rows = db
 		.prepare(
 			"SELECT * FROM weekly_snapshot WHERE n_number = ? ORDER BY snapshot_date DESC LIMIT ?",
@@ -311,8 +369,8 @@ export function getSnapshots(nNumber: string, limit = 12): WeeklySnapshot[] {
 	return rows.map(rowToSnapshot);
 }
 
-export function getLatestSnapshotDate(): string | null {
-	const db = getDb();
+export async function getLatestSnapshotDate(): Promise<string | null> {
+	const db = await getDb();
 	const row = db
 		.prepare("SELECT MAX(snapshot_date) as max_date FROM weekly_snapshot")
 		.get() as { max_date: string | null } | undefined;
@@ -321,14 +379,14 @@ export function getLatestSnapshotDate(): string | null {
 
 // ─── SDR CRUD ─────────────────────────────────────────
 
-export function insertSdrDefect(defect: {
+export async function insertSdrDefect(defect: {
 	engineType: string;
 	reportDate: string;
 	defectDesc: string;
 	partName: string;
 	aircraftType?: string;
-}): void {
-	const db = getDb();
+}): Promise<void> {
+	const db = await getDb();
 	db.prepare(`
 		INSERT OR IGNORE INTO sdr_defect (engine_type, report_date, defect_desc, part_name, aircraft_type)
 		VALUES (@engineType, @reportDate, @defectDesc, @partName, @aircraftType)
@@ -341,8 +399,7 @@ export function insertSdrDefect(defect: {
 	});
 }
 
-/** FIX #2: SDR 배치 트랜잭션 — 1만건도 1초 이내 */
-export function insertSdrDefectBatch(
+export async function insertSdrDefectBatch(
 	defects: {
 		engineType: string;
 		reportDate: string;
@@ -350,18 +407,31 @@ export function insertSdrDefectBatch(
 		partName: string;
 		aircraftType?: string;
 	}[],
-): void {
-	const db = getDb();
+): Promise<void> {
+	const db = await getDb();
 	const tx = db.transaction(() => {
 		for (const d of defects) {
-			insertSdrDefect(d);
+			db.prepare(`
+				INSERT OR IGNORE INTO sdr_defect (engine_type, report_date, defect_desc, part_name, aircraft_type)
+				VALUES (@engineType, @reportDate, @defectDesc, @partName, @aircraftType)
+			`).run({
+				engineType: d.engineType,
+				reportDate: d.reportDate,
+				defectDesc: d.defectDesc,
+				partName: d.partName,
+				aircraftType: d.aircraftType ?? null,
+			});
 		}
 	});
 	tx();
+	db.save();
 }
 
-export function getSdrCountByEngine(engineType: string, months = 12): number {
-	const db = getDb();
+export async function getSdrCountByEngine(
+	engineType: string,
+	months = 12,
+): Promise<number> {
+	const db = await getDb();
 	const row = db
 		.prepare(`
 			SELECT COUNT(*) as cnt FROM sdr_defect
@@ -369,12 +439,13 @@ export function getSdrCountByEngine(engineType: string, months = 12): number {
 			AND report_date >= date('now', '-' || ? || ' months')
 		`)
 		.get(`%${engineType}%`, months) as { cnt: number };
-	return row.cnt;
+	return row?.cnt ?? 0;
 }
 
-/** icao24 → N-Number 매핑 (특정 엔진 타입) */
-export function getIcao24Map(engineFilter: string): Map<string, string> {
-	const db = getDb();
+export async function getIcao24Map(
+	engineFilter: string,
+): Promise<Map<string, string>> {
+	const db = await getDb();
 	const rows = db
 		.prepare(
 			"SELECT n_number, icao24 FROM aircraft WHERE engine_type LIKE ? AND icao24 IS NOT NULL AND icao24 != ''",
@@ -390,13 +461,13 @@ export function getIcao24Map(engineFilter: string): Map<string, string> {
 
 // ─── 통계 (CLI용) ─────────────────────────────────────
 
-export function getStats(): {
+export async function getStats(): Promise<{
 	totalAircraft: number;
 	totalCfm56: number;
 	parkedCount: number;
 	snapshotCount: number;
-} {
-	const db = getDb();
+}> {
+	const db = await getDb();
 
 	const row = db
 		.prepare(
@@ -415,10 +486,10 @@ export function getStats(): {
 		.get() as { cnt: number };
 
 	return {
-		totalAircraft: row.total,
-		totalCfm56: row.cfm56,
-		parkedCount: row.parked,
-		snapshotCount: snapRow.cnt,
+		totalAircraft: row?.total ?? 0,
+		totalCfm56: row?.cfm56 ?? 0,
+		parkedCount: row?.parked ?? 0,
+		snapshotCount: snapRow?.cnt ?? 0,
 	};
 }
 
@@ -430,20 +501,20 @@ interface HotLeadInsert {
 	reasons: string[];
 }
 
-/** 분석 결과를 hot_lead 테이블에 UPSERT (트랜잭션) */
-export function upsertHotLeadBatch(leads: HotLeadInsert[]): void {
-	const db = getDb();
-	const stmt = db.prepare(`
-		INSERT INTO hot_lead (n_number, is_hot_lead, reasons)
-		VALUES (@nNumber, @isHotLead, @reasons)
-		ON CONFLICT(n_number) DO UPDATE SET
-			is_hot_lead = excluded.is_hot_lead,
-			reasons = excluded.reasons
-	`);
+export async function upsertHotLeadBatch(
+	leads: HotLeadInsert[],
+): Promise<void> {
+	const db = await getDb();
 
 	const tx = db.transaction(() => {
 		for (const lead of leads) {
-			stmt.run({
+			db.prepare(`
+				INSERT INTO hot_lead (n_number, is_hot_lead, reasons)
+				VALUES (@nNumber, @isHotLead, @reasons)
+				ON CONFLICT(n_number) DO UPDATE SET
+					is_hot_lead = excluded.is_hot_lead,
+					reasons = excluded.reasons
+			`).run({
 				nNumber: lead.nNumber,
 				isHotLead: lead.isHotLead ? 1 : 0,
 				reasons: lead.reasons.join("; "),
@@ -451,6 +522,7 @@ export function upsertHotLeadBatch(leads: HotLeadInsert[]): void {
 		}
 	});
 	tx();
+	db.save();
 }
 
 // ─── Aircraft 상태 일괄 업데이트 ──────────────────────
@@ -463,23 +535,21 @@ interface AircraftStatusUpdate {
 	lastSeenLon?: number | null;
 }
 
-/** 파크드 판정 결과를 aircraft 테이블에 반영 */
-export function updateAircraftStatusBatch(
+export async function updateAircraftStatusBatch(
 	updates: AircraftStatusUpdate[],
-): void {
-	const db = getDb();
-	const stmt = db.prepare(`
-		UPDATE aircraft
-		SET status = @status,
-			parked_days = @parkedDays,
-			last_seen_lat = COALESCE(@lastSeenLat, last_seen_lat),
-			last_seen_lon = COALESCE(@lastSeenLon, last_seen_lon)
-		WHERE n_number = @nNumber
-	`);
+): Promise<void> {
+	const db = await getDb();
 
 	const tx = db.transaction(() => {
 		for (const u of updates) {
-			stmt.run({
+			db.prepare(`
+				UPDATE aircraft
+				SET status = @status,
+					parked_days = @parkedDays,
+					last_seen_lat = COALESCE(@lastSeenLat, last_seen_lat),
+					last_seen_lon = COALESCE(@lastSeenLon, last_seen_lon)
+				WHERE n_number = @nNumber
+			`).run({
 				nNumber: u.nNumber,
 				status: u.status,
 				parkedDays: u.parkedDays,
@@ -489,5 +559,5 @@ export function updateAircraftStatusBatch(
 		}
 	});
 	tx();
+	db.save();
 }
-

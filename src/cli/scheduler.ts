@@ -61,15 +61,15 @@ async function runPipeline(): Promise<void> {
 	console.log(`  AeroFix Batch Pipeline — ${timestamp}`);
 	console.log(`${"═".repeat(50)}\n`);
 
-	getDb();
+	await getDb();
 
 	try {
 		await collectFaaRegistry();
 		await collectOpenSky();
 		await collectSdrIfDue();
 		await collectAdIfDue();
-		runAnalysis();
-		printStats();
+		await runAnalysis();
+		await printStats();
 	} catch (err) {
 		console.error("❌ Pipeline error:", err);
 	}
@@ -81,20 +81,20 @@ async function runPipeline(): Promise<void> {
 async function collectFaaRegistry(): Promise<void> {
 	console.log("[1/5] FAA Registry 수집...");
 	const aircraft = await fetchFAARegistry();
-	upsertAircraftBatch(aircraft);
+	await upsertAircraftBatch(aircraft);
 	console.log(`  ✅ ${aircraft.length}건 저장`);
 }
 
 async function collectOpenSky(): Promise<void> {
 	console.log("[2/5] OpenSky ADS-B 스냅샷 수집...");
-	const icao24Map = getIcao24Map("CFM56-7B");
+	const icao24Map = await getIcao24Map("CFM56-7B");
 	if (icao24Map.size === 0) {
 		console.log("  ⚠️ icao24 매핑 항공기 없음. 건너뜀.");
 		return;
 	}
 	console.log(`  대상: ${icao24Map.size}대`);
 	const snapshots = await collectOpenSkySnapshots(icao24Map);
-	insertSnapshotBatch(snapshots);
+	await insertSnapshotBatch(snapshots);
 	console.log(`  ✅ ${snapshots.length}건 스냅샷 저장`);
 }
 
@@ -108,7 +108,7 @@ async function collectSdrIfDue(): Promise<void> {
 	const currentYear = new Date().getFullYear();
 	for (const year of [currentYear - 1, currentYear]) {
 		const records = await fetchSdrByYear(year);
-		insertSdrDefectBatch(records);
+		await insertSdrDefectBatch(records);
 		console.log(`  ✅ ${year}: ${records.length}건`);
 	}
 	lastSdrRun = now;
@@ -126,17 +126,17 @@ async function collectAdIfDue(): Promise<void> {
 	lastAdRun = now;
 }
 
-function runAnalysis(): void {
+async function runAnalysis(): Promise<void> {
 	console.log("[5/5] 분석 실행...");
-	const parked = detectParkedAircraft();
-	const trends = analyzeAllTrends();
+	const parked = await detectParkedAircraft();
+	const trends = await analyzeAllTrends();
 	const trendMap = new Map<string, FlightTrend>();
 	for (const t of trends) trendMap.set(t.nNumber, t);
 
-	const leads = scoreLeads(parked, trendMap);
+	const leads = await scoreLeads(parked, trendMap);
 	const hotLeads = leads.filter((l) => l.isHotLead);
 
-	updateAircraftStatusBatch(
+	await updateAircraftStatusBatch(
 		parked.map((p) => ({
 			nNumber: p.nNumber,
 			status: p.status,
@@ -146,7 +146,7 @@ function runAnalysis(): void {
 		})),
 	);
 
-	upsertHotLeadBatch(
+	await upsertHotLeadBatch(
 		leads.map((l) => ({
 			nNumber: l.nNumber,
 			isHotLead: l.isHotLead,
@@ -157,8 +157,8 @@ function runAnalysis(): void {
 	console.log(`  분석 완료: ${parked.length}대 중 🔥 Hot Lead ${hotLeads.length}대`);
 }
 
-function printStats(): void {
-	const stats = getStats();
+async function printStats(): Promise<void> {
+	const stats = await getStats();
 	console.log("\n───────────────────────────────────────");
 	console.log(`  항공기: ${stats.totalAircraft.toLocaleString()}`);
 	console.log(`  CFM56-7B: ${stats.totalCfm56.toLocaleString()}`);
@@ -172,7 +172,7 @@ function printStats(): void {
 async function start(): Promise<void> {
 	if (isOnce) {
 		await runPipeline();
-		closeDb();
+		await closeDb();
 		return;
 	}
 

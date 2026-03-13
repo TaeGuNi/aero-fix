@@ -25,8 +25,8 @@ const BONEYARDS = [
 
 // ─── SDR Cache ───────────────────────────────────────
 
-function buildSdrCache(months = SDR_MONTHS): Map<string, number> {
-	const db = getDb();
+async function buildSdrCache(months = SDR_MONTHS): Promise<Map<string, number>> {
+	const db = await getDb();
 	// SAFETY: SQL이 engine_type(TEXT)과 cnt(INTEGER COUNT)만 반환
 	const rows = db
 		.prepare(`
@@ -59,12 +59,12 @@ function getSdrCountFromCache(
 
 // ─── Lead Scoring (분할됨) ───────────────────────────
 
-export function scoreLeads(
+export async function scoreLeads(
 	parkedResults: ParkedResult[],
 	trends: Map<string, FlightTrend>,
-): HotLead[] {
+): Promise<HotLead[]> {
 	const currentYear = new Date().getFullYear();
-	const sdrCache = buildSdrCache();
+	const sdrCache = await buildSdrCache();
 
 	const leads = parkedResults.map((p) =>
 		buildLead(p, currentYear, trends, sdrCache),

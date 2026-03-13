@@ -11,8 +11,8 @@ export interface DemandSignal {
  * 엔진 타입별 수요 신호 분석.
  * SDR 결함 빈도와 활성 AD 수를 기반으로 수요 수준 판정.
  */
-export function analyzeDemandSignals(): DemandSignal[] {
-	const db = getDb();
+export async function analyzeDemandSignals(): Promise<DemandSignal[]> {
+	const db = await getDb();
 
 	// SAFETY: SQL이 engine_type(TEXT)과 cnt(INTEGER COUNT)만 반환
 	const sdrRows = db.prepare(`
@@ -48,8 +48,8 @@ export function analyzeDemandSignals(): DemandSignal[] {
 /**
  * 특정 엔진 타입의 수요 수준을 반환
  */
-export function getDemandLevel(engineType: string): DemandSignal | null {
-	const signals = analyzeDemandSignals();
+export async function getDemandLevel(engineType: string): Promise<DemandSignal | null> {
+	const signals = await analyzeDemandSignals();
 	return (
 		signals.find((s) =>
 			s.engineType.toUpperCase().includes(engineType.toUpperCase()),

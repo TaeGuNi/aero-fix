@@ -6,7 +6,7 @@ export async function GET(request: Request) {
 	const engine = searchParams.get("engine") ?? "CFM56-7B";
 
 	try {
-		const report = generateWeeklyReport(engine);
+		const report = await generateWeeklyReport(engine);
 		return NextResponse.json(report);
 	} catch (err) {
 		return NextResponse.json(

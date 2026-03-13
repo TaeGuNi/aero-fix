@@ -5,7 +5,7 @@ export async function GET(request: Request) {
 	const { searchParams } = new URL(request.url);
 
 	try {
-		const rows = findAircraftWithLeads({
+		const rows = await findAircraftWithLeads({
 			engineType: searchParams.get("engine") ?? "CFM56-7B",
 			status: searchParams.get("status") ?? undefined,
 			minAge: Number.parseInt(searchParams.get("minAge") ?? "0", 10),

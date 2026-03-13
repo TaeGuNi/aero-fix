@@ -12,15 +12,15 @@ import { utcToday } from "../storage/repository.js";
  * 주간 분석 리포트 생성.
  * README Section 5(Deal Score) + lead.ts의 WeeklyReportSchema 구현.
  */
-export function generateWeeklyReport(
+export async function generateWeeklyReport(
 	engineFilter = "CFM56-7B",
-): WeeklyReport {
-	const parked = detectParkedAircraft(engineFilter);
-	const newlyParked = detectNewlyParked();
-	const trends = analyzeAllTrends(engineFilter);
+): Promise<WeeklyReport> {
+	const parked = await detectParkedAircraft(engineFilter);
+	const newlyParked = await detectNewlyParked();
+	const trends = await analyzeAllTrends(engineFilter);
 
 	const trendMap = buildTrendMap(trends);
-	const leads = scoreLeads(parked, trendMap);
+	const leads = await scoreLeads(parked, trendMap);
 	const hotLeads = leads.filter((l) => l.isHotLead);
 	const declining = trends.filter((t) => t.trend === "DECLINING");
 
@@ -35,6 +35,7 @@ export function generateWeeklyReport(
 		hotLeadCount: hotLeads.length,
 		hotLeads,
 	};
+
 }
 
 function buildTrendMap(trends: FlightTrend[]): Map<string, FlightTrend> {

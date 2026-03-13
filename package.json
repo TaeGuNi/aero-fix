@@ -16,16 +16,15 @@
     "lint:fix": "biome check --write ."
   },
   "dependencies": {
-    "better-sqlite3": "^12.6.2",
     "leaflet": "^1.9.4",
     "next": "^16.1.6",
     "react": "^19.2.4",
     "react-dom": "^19.2.4",
+    "sql.js": "^1.14.1",
     "zod": "^4.3.6"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.4.6",
-    "@types/better-sqlite3": "^7.6.13",
     "@types/leaflet": "^1.9.21",
     "@types/node": "^25.4.0",
     "@types/react": "^19.2.14",

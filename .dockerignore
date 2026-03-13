@@ -1,0 +1,17 @@
+node_modules/
+.next/
+dist/
+data/
+*.db
+.env
+.env.local
+.git/
+.gitignore
+docs/
+scripts/com.aerofix.sync.plist
+README.md
+AGENTS.md
+GEMINI.md
+CLAUDE.md
+biome.json
+vitest.config.ts

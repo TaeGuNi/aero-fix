@@ -14,11 +14,11 @@ const MIN_WEEKS_FOR_TREND = 4;
  * @param engineFilter - 대상 엔진 타입 (기본 CFM56-7B). '%' 와일드카드 자동 적용.
  * @param parkedThresholdDays - STORED 판정 일수 (기본 90).
  */
-export function detectParkedAircraft(
+export async function detectParkedAircraft(
 	engineFilter = "CFM56-7B",
 	parkedThresholdDays = 90,
-): ParkedResult[] {
-	const db = getDb();
+): Promise<ParkedResult[]> {
+	const db = await getDb();
 
 	// SAFETY: SQL이 단일 집계값(TEXT|NULL)만 반환
 	const latestDate = db
@@ -116,8 +116,8 @@ export function detectParkedAircraft(
 /**
  * 신규 파크드 감지: 전주에는 Active였는데 이번 주에 flight_count = 0
  */
-export function detectNewlyParked(): string[] {
-	const db = getDb();
+export async function detectNewlyParked(): Promise<string[]> {
+	const db = await getDb();
 
 	const rows = db
 		.prepare(

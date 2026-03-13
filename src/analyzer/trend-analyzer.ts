@@ -5,8 +5,8 @@ import type { FlightTrend } from "../domain/snapshot.js";
  * 특정 항공기의 비행 추이를 분석한다.
  * 주간 flight_count를 시계열로 정렬하고, 4주 이동평균 대비 변화율을 산출.
  */
-export function analyzeFlightTrend(nNumber: string, weekCount = 12): FlightTrend | null {
-	const db = getDb();
+export async function analyzeFlightTrend(nNumber: string, weekCount = 12): Promise<FlightTrend | null> {
+	const db = await getDb();
 
 	// SAFETY: SQL이 snapshot_date(TEXT)과 flight_count(INTEGER)만 반환
 	const rows = db.prepare(`
@@ -60,8 +60,8 @@ export function analyzeFlightTrend(nNumber: string, weekCount = 12): FlightTrend
  * 전체 대상 항공기의 비행 추이를 일괄 분석한다.
  * @param engineFilter - 대상 엔진 타입 (기본 CFM56-7B).
  */
-export function analyzeAllTrends(engineFilter = "CFM56-7B"): FlightTrend[] {
-	const db = getDb();
+export async function analyzeAllTrends(engineFilter = "CFM56-7B"): Promise<FlightTrend[]> {
+	const db = await getDb();
 
 	// SAFETY: SQL이 n_number(TEXT)만 반환
 	const nNumbers = db.prepare(`
@@ -71,7 +71,7 @@ export function analyzeAllTrends(engineFilter = "CFM56-7B"): FlightTrend[] {
 
 	const trends: FlightTrend[] = [];
 	for (const { n_number } of nNumbers) {
-		const trend = analyzeFlightTrend(n_number);
+		const trend = await analyzeFlightTrend(n_number);
 		if (trend) trends.push(trend);
 	}
 
@@ -81,13 +81,13 @@ export function analyzeAllTrends(engineFilter = "CFM56-7B"): FlightTrend[] {
 /**
  * 비행 감소 중인 항공기만 필터
  */
-export function getDecliningAircraft(): FlightTrend[] {
-	return analyzeAllTrends().filter((t) => t.trend === "DECLINING");
+export async function getDecliningAircraft(): Promise<FlightTrend[]> {
+	return (await analyzeAllTrends()).filter((t) => t.trend === "DECLINING");
 }
 
 /**
  * 운항 중단된 항공기만 필터
  */
-export function getStoppedAircraft(): FlightTrend[] {
-	return analyzeAllTrends().filter((t) => t.trend === "STOPPED");
+export async function getStoppedAircraft(): Promise<FlightTrend[]> {
+	return (await analyzeAllTrends()).filter((t) => t.trend === "STOPPED");
 }

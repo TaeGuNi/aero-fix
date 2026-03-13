@@ -34,27 +34,27 @@ async function main() {
 	console.log("  AeroFix — Data Collection");
 	console.log("═══════════════════════════════════════\n");
 
-	getDb();
+	await getDb();
 
 	if (runFaa) await collectFaaRegistry();
 	if (runOpenSky) await collectOpenSky();
 	if (runSdr) await collectSdr();
 	if (runAd) await collectAd();
 
-	printStats();
-	closeDb();
+	await printStats();
+	await closeDb();
 }
 
 async function collectFaaRegistry(): Promise<void> {
 	console.log("\n[1/3] FAA Registry 수집 시작...");
 	const aircraft = await fetchFAARegistry();
-	upsertAircraftBatch(aircraft);
+	await upsertAircraftBatch(aircraft);
 	console.log(`[1/3] ✅ ${aircraft.length}건 저장 완료`);
 }
 
 async function collectOpenSky(): Promise<void> {
 	console.log("\n[2/3] OpenSky ADS-B 스냅샷 수집 시작...");
-	const icao24Map = getIcao24Map("CFM56-7B");
+	const icao24Map = await getIcao24Map("CFM56-7B");
 
 	console.log(`[2/3] CFM56-7B 항공기 ${icao24Map.size}대 대상`);
 
@@ -64,7 +64,7 @@ async function collectOpenSky(): Promise<void> {
 	}
 
 	const snapshots = await collectOpenSkySnapshots(icao24Map);
-	insertSnapshotBatch(snapshots);
+	await insertSnapshotBatch(snapshots);
 	console.log(`[2/3] ✅ ${snapshots.length}건 스냅샷 저장 완료`);
 }
 
@@ -74,7 +74,7 @@ async function collectSdr(): Promise<void> {
 
 	for (const year of [currentYear - 1, currentYear]) {
 		const records = await fetchSdrByYear(year);
-		insertSdrDefectBatch(records);
+		await insertSdrDefectBatch(records);
 		console.log(`[3/4] ✅ ${year}: ${records.length}건 저장 완료`);
 	}
 }
@@ -89,8 +89,8 @@ async function collectAd(): Promise<void> {
 	}
 }
 
-function printStats(): void {
-	const stats = getStats();
+async function printStats(): Promise<void> {
+	const stats = await getStats();
 	console.log("\n───────────────────────────────────────");
 	console.log("  수집 결과:");
 	console.log(`  총 항공기:    ${stats.totalAircraft.toLocaleString()}`);

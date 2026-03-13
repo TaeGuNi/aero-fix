@@ -13,7 +13,7 @@ export async function GET(request: Request) {
 	}
 
 	try {
-		const snapshots = getSnapshots(nNumber);
+		const snapshots = await getSnapshots(nNumber);
 		return NextResponse.json({ snapshots });
 	} catch (err) {
 		return NextResponse.json(
