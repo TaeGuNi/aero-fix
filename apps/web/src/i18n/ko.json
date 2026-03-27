@@ -1,0 +1,91 @@
+{
+	"meta": {
+		"locale": "ko",
+		"label": "한국어",
+		"direction": "ltr"
+	},
+	"dashboard": {
+		"title": "AeroFix 대시보드",
+		"subtitle": "항공기 해체(Teardown) 리드 인텔리전스"
+	},
+	"stats": {
+		"totalAircraft": "전체 항공기",
+		"cfm56": "CFM56-7B",
+		"parkedStored": "계류 / 보관",
+		"reducing": "운항 감소",
+		"hotLeads": "유망 리드"
+	},
+	"filters": {
+		"allStatus": "전체 상태",
+		"allOwners": "전체 소유자",
+		"minAge": "최소 기령",
+		"minParkedDays": "최소 계류일",
+		"hotOnly": "유망 리드만",
+		"apply": "적용",
+		"results": "{count}건",
+		"dealPreset": "🎯 딜 후보",
+		"reset": "초기화"
+	},
+	"status": {
+		"active": "운항 중",
+		"reducing": "감소 추세",
+		"parked": "계류",
+		"stored": "장기 보관",
+		"retired": "퇴역",
+		"unknown": "미상"
+	},
+	"ownerCategory": {
+		"airline": "항공사",
+		"lessor": "리스사",
+		"trustee": "신탁사",
+		"finance": "금융사",
+		"mro": "MRO",
+		"government": "정부기관",
+		"private": "개인",
+		"unknown": "미분류"
+	},
+	"table": {
+		"nNumber": "등록번호",
+		"type": "기종",
+		"engine": "엔진",
+		"age": "기령",
+		"owner": "소유자",
+		"category": "분류",
+		"status": "상태",
+		"parked": "계류",
+		"lead": "리드",
+		"reasons": "판단 근거",
+		"operator": "운항사",
+		"value": "추정 가치"
+	},
+	"empty": {
+		"title": "항공기 데이터 없음",
+		"description": "'pnpm collect'으로 FAA 데이터를 수집한 뒤, 'pnpm analyze'로 리드를 생성하세요."
+	},
+	"map": {
+		"loading": "지도 로딩 중…"
+	},
+	"error": {
+		"label": "오류",
+		"retry": "재시도"
+	},
+	"loading": "항공기 데이터 불러오는 중…",
+	"reasons": {
+		"longParked": "장기 계류 {days}일",
+		"parked": "계류 {days}일",
+		"shortParked": "단기 계류 {days}일",
+		"ageRetirement": "기령 {age}년 (퇴역 근접)",
+		"age": "기령 {age}년",
+		"boneyardNear": "폐기장 인근: {name}",
+		"declining": "운항 감소 중 ({pct}%)",
+		"stopped": "운항 완전 중단",
+		"lessor": "리스사 소유",
+		"trustee": "신탁사 명의",
+		"finance": "금융사 소유",
+		"sdrDefects": "SDR 결함 {count}건 (12개월)"
+	},
+	"units": {
+		"years": "{n}년",
+		"days": "{n}일"
+	}
+}

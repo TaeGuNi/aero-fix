@@ -1,0 +1,203 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─── 운항사(Operator) 레퍼런스 ──────────────────────
+model Operator {
+  icaoCode  String  @id @map("icao_code") @db.VarChar(3)
+  iataCode  String? @map("iata_code") @db.VarChar(2)
+  name      String
+  callsign  String?
+  country   String?
+  isActive  Boolean @default(true) @map("is_active")
+
+  aircraft  Aircraft[]
+
+  @@index([iataCode])
+  @@map("operator")
+}
+
+// ─── 항공기 마스터 (FAA Registry) ────────────────────
+model Aircraft {
+  nNumber       String  @id @map("n_number")
+  icao24        String?
+  aircraftType  String  @map("aircraft_type")
+  engineType    String  @map("engine_type")
+  yearMfr       Int     @map("year_mfr")
+  age           Int     @default(0)
+
+  // 소유자 (FAA Registry)
+  ownerName     String  @map("owner_name")
+  ownerCategory String  @default("UNKNOWN") @map("owner_category")
+  ownerCity     String? @map("owner_city")
+  ownerState    String? @map("owner_state")
+  ownerCountry  String? @map("owner_country")
+
+  // 운항사 (ADS-B callsign 기반)
+  operatorIcao    String?   @map("operator_icao") @db.VarChar(3)
+  operatorIata    String?   @map("operator_iata") @db.VarChar(2)
+  operatorName    String?   @map("operator_name")
+  operatorCountry String?   @map("operator_country")
+  operator        Operator? @relation(fields: [operatorIcao], references: [icaoCode])
+
+  // 상태
+  status        String  @default("UNKNOWN")
+  parkedDays    Int     @default(0) @map("parked_days")
+  lastSeenLat   Float?  @map("last_seen_lat")
+  lastSeenLon   Float?  @map("last_seen_lon")
+  lastSeenDate  String? @map("last_seen_date")
+  lastUpdated   String  @map("last_updated")
+
+  snapshots     WeeklySnapshot[]
+  hotLead       HotLead?
+
+  @@index([engineType])
+  @@index([status])
+  @@index([ownerCategory])
+  @@index([operatorIcao])
+  @@map("aircraft")
+}
+
+// ─── 주간 ADS-B 스냅샷 ──────────────────────────────
+model WeeklySnapshot {
+  id           Int     @id @default(autoincrement())
+  nNumber      String  @map("n_number")
+  snapshotDate String  @map("snapshot_date")
+  lastSeen     String?  @map("last_seen")
+  lastLat      Float?  @map("last_lat")
+  lastLon      Float?  @map("last_lon")
+  flightCount  Int     @default(0) @map("flight_count")
+  onGround     Boolean @default(true) @map("on_ground")
+
+  // 운항사 추적
+  callsign     String?
+  operatorIcao String? @map("operator_icao") @db.VarChar(3)
+
+  aircraft     Aircraft @relation(fields: [nNumber], references: [nNumber])
+
+  @@unique([nNumber, snapshotDate])
+  @@index([nNumber])
+  @@index([snapshotDate])
+  @@map("weekly_snapshot")
+}
+
+// ─── SDR 결함 기록 ──────────────────────────────────
+model SdrDefect {
+  id           Int     @id @default(autoincrement())
+  engineType   String  @map("engine_type")
+  reportDate   String? @map("report_date")
+  defectDesc   String? @map("defect_desc")
+  partName     String? @map("part_name")
+  aircraftType String? @map("aircraft_type")
+
+  @@unique([engineType, reportDate, defectDesc, partName])
+  @@index([engineType])
+  @@map("sdr_defect")
+}
+
+// ─── Hot Lead 영업 추적 ─────────────────────────────
+model HotLead {
+  nNumber       String   @id @map("n_number")
+  isHotLead     Boolean  @default(false) @map("is_hot_lead")
+  dealScore     Int      @default(0) @map("deal_score")
+  reasons       String?
+  contactFound  Boolean  @default(false) @map("contact_found")
+  contactEmail  String?  @map("contact_email")
+  contactName   String?  @map("contact_name")
+  emailSent     Boolean  @default(false) @map("email_sent")
+  emailSentDate String?  @map("email_sent_date")
+  response      String   @default("NONE")
+  notes         String?
+
+  aircraft      Aircraft @relation(fields: [nNumber], references: [nNumber])
+
+  @@map("hot_lead")
+}
+
+// ─── EETC 감정가 (SEC EDGAR) ────────────────────────
+model EetcFiling {
+  accessionNumber      String  @id @map("accession_number")
+  companyName          String  @map("company_name")
+  filingType           String  @map("filing_type")
+  filingDate           String  @map("filing_date")
+  filingUrl            String  @map("filing_url")
+  totalCollateralValue Float   @map("total_collateral_value")
+
+  engines EetcEngineRecord[]
+
+  @@map("eetc_filing")
+}
+
+model EetcEngineRecord {
+  id              Int     @id @default(autoincrement())
+  accessionNumber String  @map("accession_number")
+  serialNumber    String  @map("serial_number")
+  engineType      String  @map("engine_type")
+  appraisedValue  Float   @map("appraised_value")
+  appraisalDate   String  @map("appraisal_date")
+
+  filing EetcFiling @relation(fields: [accessionNumber], references: [accessionNumber])
+
+  @@unique([accessionNumber, serialNumber])
+  @@index([engineType])
+  @@index([serialNumber])
+  @@map("eetc_engine_record")
+}
+
+// ─── FAA 감항지시서 (AD) ─────────────────────────────
+model FaaAd {
+  adNumber      String  @id @map("ad_number")
+  engineType    String  @map("engine_type")
+  effectiveDate String  @map("effective_date")
+  subject       String
+  isEmergency   Boolean @default(false) @map("is_emergency")
+
+  @@index([engineType])
+  @@map("faa_ad")
+}
+
+// ─── 공개 거래 거래소 시세 (MyAirTrade 등) ───────────────
+model MarketListing {
+  id            Int     @id @default(autoincrement())
+  source        String
+  engineType    String  @map("engine_type")
+  priceUsd      Float?  @map("price_usd")
+  listingDate   String  @map("listing_date")
+  condition     String?
+  cyclesRemaining Int?  @map("cycles_remaining")
+
+  @@index([engineType])
+  @@map("market_listing")
+}
+
+// ─── 의사결정권자 (Asset Manager) ─────────────────────
+model AssetManager {
+  id            Int     @id @default(autoincrement())
+  ownerName     String  @map("owner_name")
+  contactName   String  @map("contact_name")
+  role          String
+  linkedinUrl   String? @map("linkedin_url")
+  email         String?
+
+  @@index([ownerName])
+  @@map("asset_manager")
+}
+
+// ─── 콜드 이메일 캠페인 추적 ────────────────────────
+model OutreachCampaign {
+  id            Int     @id @default(autoincrement())
+  managerId     Int     @map("manager_id")
+  nNumber       String  @map("n_number")
+  sentDate      String  @map("sent_date")
+  templateId    String  @map("template_id")
+  status        String  @default("SENT")
+
+  @@index([managerId])
+  @@index([nNumber])
+  @@map("outreach_campaign")
+}

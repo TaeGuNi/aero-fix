@@ -1,0 +1,45 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: aerofix-db
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: aerofix
+      POSTGRES_PASSWORD: aerofix_dev
+      POSTGRES_DB: aerofix
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aerofix"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  api:
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+    container_name: aerofix-api
+    ports:
+      - "4000:4000"
+    environment:
+      DATABASE_URL: postgresql://aerofix:aerofix_dev@postgres:5432/aerofix
+      NODE_ENV: production
+      PORT: "4000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  web:
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+    container_name: aerofix-web
+    ports:
+      - "3000:80"
+    depends_on:
+      - api
+
+volumes:
+  pgdata:

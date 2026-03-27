@@ -1,0 +1,10 @@
+{
+	"name": "@aerofix/dto",
+	"version": "0.0.1",
+	"type": "module",
+	"main": "./index.ts",
+	"types": "./index.ts",
+	"dependencies": {
+		"zod": "^3.25.0"
+	}
+}

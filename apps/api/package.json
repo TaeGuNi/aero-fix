@@ -1,0 +1,34 @@
+{
+	"name": "@aerofix/api",
+	"version": "0.1.0",
+	"type": "module",
+	"scripts": {
+		"dev": "tsx api/server.ts",
+		"collect": "tsx src/cli/collect.ts",
+		"analyze": "tsx src/cli/analyze.ts",
+		"sync": "tsx src/cli/scheduler.ts --once",
+		"scheduler": "tsx src/cli/scheduler.ts",
+		"test": "vitest",
+		"lint": "biome check .",
+		"lint:fix": "biome check --write ."
+	},
+	"dependencies": {
+		"@aerofix/dto": "workspace:*",
+		"@hono/node-server": "^1.19.11",
+		"@prisma/adapter-pg": "^7.5.0",
+		"@prisma/client": "^7.5.0",
+		"dotenv": "^17.3.1",
+		"hono": "^4.12.7",
+		"node-cron": "^4.2.1",
+		"sql.js": "^1.14.1",
+		"zod": "^3.23.8"
+	},
+	"devDependencies": {
+		"@types/node": "^22.1.0",
+		"@types/node-cron": "^3.0.11",
+		"prisma": "^7.5.0",
+		"tsx": "^4.21.0",
+		"typescript": "^5.5.4",
+		"vitest": "^2.0.5"
+	}
+}

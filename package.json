@@ -1,36 +1,16 @@
 {
-  "name": "aero-fix",
-  "version": "0.1.0",
-  "type": "module",
-  "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "collect": "tsx src/cli/collect.ts",
-    "analyze": "tsx src/cli/analyze.ts",
-    "sync": "tsx src/cli/scheduler.ts --once",
-    "scheduler": "tsx src/cli/scheduler.ts",
-    "test": "vitest",
-    "test:cov": "vitest --coverage",
-    "lint": "biome check .",
-    "lint:fix": "biome check --write ."
-  },
-  "dependencies": {
-    "leaflet": "^1.9.4",
-    "next": "^16.1.6",
-    "react": "^19.2.4",
-    "react-dom": "^19.2.4",
-    "sql.js": "^1.14.1",
-    "zod": "^4.3.6"
-  },
-  "devDependencies": {
-    "@biomejs/biome": "^2.4.6",
-    "@types/leaflet": "^1.9.21",
-    "@types/node": "^25.4.0",
-    "@types/react": "^19.2.14",
-    "@types/react-dom": "^19.2.3",
-    "tsx": "^4.21.0",
-    "typescript": "^5.9.3",
-    "vitest": "^4.0.18"
-  }
+	"name": "aero-fix-monorepo",
+	"version": "0.1.0",
+	"private": true,
+	"scripts": {
+		"dev": "pnpm -r dev",
+		"build": "pnpm -r build",
+		"lint": "biome check .",
+		"lint:fix": "biome check --write ."
+	},
+	"devDependencies": {
+		"@biomejs/biome": "^2.4.6",
+		"typescript": "^5.9.3",
+		"vitest": "^4.0.18"
+	}
 }

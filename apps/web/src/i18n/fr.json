@@ -1,0 +1,91 @@
+{
+	"meta": {
+		"locale": "fr",
+		"label": "Français",
+		"direction": "ltr"
+	},
+	"dashboard": {
+		"title": "AeroFix — Tableau de bord",
+		"subtitle": "Veille commerciale — démantèlement d'aéronefs"
+	},
+	"stats": {
+		"totalAircraft": "Aéronefs au total",
+		"cfm56": "CFM56-7B",
+		"parkedStored": "Immobilisés / Stockés",
+		"reducing": "En déclin",
+		"hotLeads": "Leads prioritaires"
+	},
+	"filters": {
+		"allStatus": "Tous les statuts",
+		"allOwners": "Tous les exploitants",
+		"minAge": "Âge min.",
+		"minParkedDays": "Jours immo. min.",
+		"hotOnly": "Leads prioritaires seuls",
+		"apply": "Appliquer",
+		"results": "{count} résultats",
+		"dealPreset": "🎯 Candidats",
+		"reset": "Réinitialiser"
+	},
+	"status": {
+		"active": "En service",
+		"reducing": "En déclin",
+		"parked": "Immobilisé",
+		"stored": "Stocké",
+		"retired": "Retiré du service",
+		"unknown": "Inconnu"
+	},
+	"ownerCategory": {
+		"airline": "Compagnie aérienne",
+		"lessor": "Bailleur",
+		"trustee": "Fiduciaire",
+		"finance": "Établissement financier",
+		"mro": "MRO",
+		"government": "Administration publique",
+		"private": "Privé",
+		"unknown": "Non classé"
+	},
+	"table": {
+		"nNumber": "Immatriculation",
+		"type": "Type",
+		"engine": "Moteur",
+		"age": "Âge",
+		"owner": "Exploitant",
+		"category": "Catégorie",
+		"status": "Statut",
+		"parked": "Immo.",
+		"lead": "Lead",
+		"reasons": "Motifs",
+		"operator": "Opérateur",
+		"value": "Valeur est."
+	},
+	"empty": {
+		"title": "Aucun aéronef trouvé",
+		"description": "Exécutez 'pnpm collect' pour récupérer les données FAA, puis 'pnpm analyze' pour générer les leads."
+	},
+	"map": {
+		"loading": "Chargement de la carte…"
+	},
+	"error": {
+		"label": "Erreur",
+		"retry": "Réessayer"
+	},
+	"loading": "Chargement des données aéronefs…",
+	"reasons": {
+		"longParked": "Immobilisation prolongée {days} j",
+		"parked": "Immobilisé {days} j",
+		"shortParked": "Immobilisation courte {days} j",
+		"ageRetirement": "Âge {age} ans (proche du retrait)",
+		"age": "Âge {age} ans",
+		"boneyardNear": "Proche d'un cimetière : {name}",
+		"declining": "Activité en baisse ({pct} %)",
+		"stopped": "Exploitation totalement cessée",
+		"lessor": "Propriété d'un bailleur",
+		"trustee": "Immatriculé sous fiduciaire",
+		"finance": "Propriété d'un établissement financier",
+		"sdrDefects": "{count} anomalies SDR (12 mois)"
+	},
+	"units": {
+		"years": "{n} ans",
+		"days": "{n} j"
+	}
+}
